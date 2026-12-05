@@ -1,0 +1,48 @@
+# {App name}
+
+<!-- Rules file for AI coding agents. Write LAST — it indexes the other docs.
+Shape (omit any section with nothing true to say; never an empty heading):
+terse imperative lines, no prose beyond Orientation, no intro/summary.
+A bare fact appears only as the reason for an instruction ("Exclude vendor/ from search — 60% of files").
+A prohibition names the alternative ("Never call the DB client directly — use repos in src/repos/").
+Only include what an agent would get wrong without being told; skip what manifests/CI already say.
+Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENTS.md`. -->
+
+{3–4 sentences: what this is, the stack, where planning and deeper docs live.}
+
+## Docs
+
+- Product & scope: [PRD.md](PRD.md)
+- Architecture, stack, folders: [ARCHITECTURE.md](ARCHITECTURE.md)
+- Schema & migrations: [DATABASE.md](DATABASE.md)
+- UI tokens & components: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
+- Security rules: [SECURITY.md](SECURITY.md)
+- Code conventions: [CODE_STYLE.md](CODE_STYLE.md)
+- Testing: [TESTING.md](TESTING.md)
+- Setup: [README.md](README.md)
+
+## Policy
+
+<!-- Hard rules: branching, versioning, release, privacy/data invariants, never-touch paths. -->
+
+-
+
+## Where things are
+
+<!-- Entry points and "read X before touching Y" pointers. -->
+
+-
+
+## Running and verifying
+
+<!-- Exact commands + required tool versions; what must pass before "done". -->
+
+-
+
+## Conventions that differ from defaults
+
+-
+
+## Known pitfalls
+
+-

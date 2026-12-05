@@ -1,0 +1,101 @@
+---
+name: project-docs
+description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, SECURITY.md, CODE_STYLE.md, TESTING.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps or refresh these docs in a project that already has some.
+---
+
+# project-docs
+
+Create or complete the nine project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
+
+Templates live in `templates/` next to this file (`~/.claude/skills/project-docs/templates/`). Read each template only when writing that doc. Structure adapted from BMAD-METHOD (MIT, github.com/bmad-code-org/BMAD-METHOD).
+
+## Docs
+
+| File | Purpose | Template |
+|---|---|---|
+| `PRD.md` | Problem, users, journeys, scope, non-goals, success | `PRD.md` |
+| `ARCHITECTURE.md` | Paradigm, boundaries, stack, decisions (AD-n), folder structure, routes/API | `ARCHITECTURE.md` |
+| `DATABASE.md` | Tables, ERD, indexes, migrations, data lifecycle | `DATABASE.md` |
+| `DESIGN_SYSTEM.md` | Tokens (YAML frontmatter), color, type, spacing, components, do/don't | `DESIGN_SYSTEM.md` |
+| `SECURITY.md` | Threat surface, secrets, auth, input validation, data privacy, vuln reporting | `SECURITY.md` |
+| `CODE_STYLE.md` | Language rules, naming, structure, error handling, imports, lint/format | `CODE_STYLE.md` |
+| `TESTING.md` | Test pyramid, frameworks, commands, coverage target, what to test | `TESTING.md` |
+| `README.md` | What it is, setup, env vars, run, build, deploy | `README.md` |
+| `AGENTS.md` | Rules for AI coding agents; indexes every other doc | `AGENTS.md` |
+
+## Workflow
+
+### 1. Detect mode
+
+- **Existing project** (has source, manifest, or git history): scan before asking anything.
+  - Manifests: `package.json`, `pubspec.yaml`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `go.mod`, `composer.json`, `Gemfile`, `build.gradle*`, lockfiles.
+  - Structure: top 2–3 levels of the source tree, entry points, router/route files.
+  - Data: schema/migration files (Prisma, Drift, SQL, Supabase, ORM models).
+  - Design: theme files, Tailwind config, CSS variables, font assets.
+  - Quality: lint/format config, test dirs + framework, CI workflows, `.env.example`.
+  - Existing docs: every doc in the table above plus `CLAUDE.md`, `CONTRIBUTING.md`, `docs/`.
+  - If the project has a knowledge graph or codemap (e.g. `graphify-out/`), query it first.
+- **New project** (empty or near-empty dir): no scan. Go straight to questions.
+
+Play back in 3–6 bullets what the scan settled (stack, DB, structure, test setup) so the user can correct it before questions start.
+
+### 2. Never overwrite
+
+- Doc missing → create from template.
+- Doc exists → read it, keep everything the user wrote, fill only missing sections. Show the user the list of sections to add/change and get a yes before writing.
+- Never delete or rewrite user content without explicit approval.
+
+### 3. Ask — only what code cannot answer
+
+Two kinds of question. Batch them in rounds; skip any question already answered by the scan or an earlier answer.
+
+**Open questions → plain text prompt** (one message, user answers freely, brain-dump style). Ask before proposing anything so answers are not anchored:
+- What is this app, who is it for, what problem does it solve for them?
+- The main journey(s): who starts where, what do they get at the end?
+- What is explicitly NOT in scope / will never be built?
+- What does success look like when this ships — how will you know?
+
+**Discrete choices → AskUserQuestion tool.** Limits: 1–4 questions per call, 2–4 options each, `header` ≤12 chars, put recommended option first with "(Recommended)". User can always pick "Other". Typical rounds (ask only those still open):
+- Round A — Platform & stack: platform (web/mobile/desktop/CLI/API), framework, language, hosting/deploy target.
+- Round B — Data & auth: database (none/SQLite/Postgres/Supabase/Firebase/…), auth method (none/email+password/OAuth/magic link), offline/sync needs, data leaving device or not.
+- Round C — Design: design posture (none/ad-hoc, component library delta e.g. shadcn/MUI/Material, custom brand), light/dark, brand color/font if any, accessibility target (basic legibility / WCAG AA).
+- Round D — Quality: test framework, coverage target, E2E tool, lint/format tool, CI provider.
+
+Stop asking when every doc can be written with no invented facts. Max ~4 rounds; leftover unknowns become TBDs (step 4), not more questions.
+
+### 4. Unknowns → TBD, never invented
+
+- Anything not from code or the user: write `TBD` inline and add an entry to that doc's `## Open questions` (`OQ-n — question — who decides`).
+- Proposals (e.g. a suggested color, a suggested index) are allowed only when marked `(proposed — confirm)`.
+- Verify any pinned library/framework version from the manifest or lockfile, not memory.
+
+### 5. Confirm skips
+
+A doc may not apply (no DB → `DATABASE.md`; CLI/API with no UI → `DESIGN_SYSTEM.md`). Ask before skipping. If skipped, either omit the file or write a one-line `N/A — <reason>` file — user's choice. Omit template sections that have nothing true to say; never leave empty headings.
+
+### 6. Write order
+
+PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → SECURITY → CODE_STYLE → TESTING → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
+
+Doc rules:
+- Terse. Bullets and tables over prose. Imperative lines for rules ("Use X", "Never Y — use Z instead").
+- One fact lives in one doc; others link to it.
+- Diagrams in mermaid (` ```mermaid `): ERD in DATABASE, system/dependency flowchart in ARCHITECTURE, journey flowchart in PRD when it branches.
+- `SECURITY.md` must keep a `## Reporting a vulnerability` section — GitHub shows this file as the repo's security policy.
+- Seed SECURITY / CODE_STYLE / TESTING from the user's global rules if present (`~/.claude/rules/common/security.md`, `coding-style.md`, `testing.md`), then make them project-specific (real commands, real tools, real paths). Do not copy generic rules that don't apply to this stack.
+
+### 7. Wire AGENTS.md into Claude Code
+
+Claude Code reads `CLAUDE.md`, not `AGENTS.md`. Always:
+- No `CLAUDE.md` → create one containing exactly `@AGENTS.md`.
+- `CLAUDE.md` exists → ask, then add an `@AGENTS.md` import line at the top. Do not duplicate content between them; if CLAUDE.md already holds rules that belong in AGENTS.md, offer to move them.
+
+### 8. Finish
+
+- List files created / updated / skipped.
+- List all open `TBD` / `OQ-n` items across docs, grouped by doc.
+- Do not commit unless the user asks.
+
+## Refresh mode
+
+When the user asks to update/refresh docs in a project that already has them: rescan code, diff against what docs claim (stack versions, tables, folders, commands), propose a change list, apply only after approval. Never re-ask questions the docs already answer.
