@@ -46,7 +46,7 @@ cd {dir}
 ## Project docs
 
 - [PRD](PRD.md) · [Architecture](ARCHITECTURE.md) · [Database](DATABASE.md) · [Design system](DESIGN_SYSTEM.md)
-- [Security](SECURITY.md) · [Code style](CODE_STYLE.md) · [Testing](TESTING.md) · [Agent rules](AGENTS.md)
+- [Security](SECURITY.md) · [Code style](CODE_STYLE.md) · [Testing](TESTING.md) · [Review rules](REVIEW.md) · [Agent rules](AGENTS.md)
 
 ## License
 
