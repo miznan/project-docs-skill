@@ -1,11 +1,11 @@
 ---
 name: project-docs
-description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, SECURITY.md, CODE_STYLE.md, TESTING.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps or refresh these docs in a project that already has some.
+description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps or refresh these docs in a project that already has some.
 ---
 
 # project-docs
 
-Create or complete the nine project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
+Create or complete the ten project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
 
 Templates live in `templates/` next to this file (`~/.claude/skills/project-docs/templates/`). Read each template only when writing that doc. Structure adapted from BMAD-METHOD (MIT, github.com/bmad-code-org/BMAD-METHOD).
 
@@ -20,6 +20,7 @@ Templates live in `templates/` next to this file (`~/.claude/skills/project-docs
 | `SECURITY.md` | Threat surface, secrets, auth, input validation, data privacy, vuln reporting | `SECURITY.md` |
 | `CODE_STYLE.md` | Language rules, naming, structure, error handling, imports, lint/format | `CODE_STYLE.md` |
 | `TESTING.md` | Test pyramid, frameworks, commands, coverage target, what to test | `TESTING.md` |
+| `REVIEW.md` | Review-only rules for Claude Code Review and `/code-review`: what is Important, nit cap, skips, always-check | `REVIEW.md` |
 | `README.md` | What it is, setup, env vars, run, build, deploy | `README.md` |
 | `AGENTS.md` | Rules for AI coding agents; indexes every other doc | `AGENTS.md` |
 
@@ -59,13 +60,14 @@ Two kinds of question. Batch them in rounds; skip any question already answered 
 - Round A — Platform & stack: platform (web/mobile/desktop/CLI/API), framework, language, hosting/deploy target.
 - Round B — Data & auth: database (none/SQLite/Postgres/Supabase/Firebase/…), auth method (none/email+password/OAuth/magic link), offline/sync needs, data leaving device or not.
 - Round C — Design: design posture (none/ad-hoc, component library delta e.g. shadcn/MUI/Material, custom brand), light/dark, brand color/font if any, accessibility target (basic legibility / WCAG AA).
-- Round D — Quality: test framework, coverage target, E2E tool, lint/format tool, CI provider.
+- Round D — Quality: test framework, coverage target, E2E tool, lint/format tool, CI provider, code review (Claude Code Review GitHub app / local `/code-review` only / none) and nit cap (default 5).
 
 Stop asking when every doc can be written with no invented facts. Max ~4 rounds; leftover unknowns become TBDs (step 4), not more questions.
 
 ### 4. Unknowns → TBD, never invented
 
-- Anything not from code or the user: write `TBD` inline and add an entry to that doc's `## Open questions` (`OQ-n — question — who decides`).
+- Exception: `REVIEW.md` gets no `TBD` and no `## Open questions` — the reviewer reads every line as an instruction. Leave unknown rules out and list them in the Finish report.
+- Anything else not from code or the user: write `TBD` inline and add an entry to that doc's `## Open questions` (`OQ-n — question — who decides`).
 - Proposals (e.g. a suggested color, a suggested index) are allowed only when marked `(proposed — confirm)`.
 - Verify any pinned library/framework version from the manifest or lockfile, not memory.
 
@@ -75,13 +77,14 @@ A doc may not apply (no DB → `DATABASE.md`; CLI/API with no UI → `DESIGN_SYS
 
 ### 6. Write order
 
-PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → SECURITY → CODE_STYLE → TESTING → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
+PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
 
 Doc rules:
 - Terse. Bullets and tables over prose. Imperative lines for rules ("Use X", "Never Y — use Z instead").
 - One fact lives in one doc; others link to it.
 - Diagrams in mermaid (` ```mermaid `): ERD in DATABASE, system/dependency flowchart in ARCHITECTURE, journey flowchart in PRD when it branches.
 - `SECURITY.md` must keep a `## Reporting a vulnerability` section — GitHub shows this file as the repo's security policy.
+- `REVIEW.md` holds only rules that change review behavior; project context stays in AGENTS.md/CLAUDE.md, which the reviewer already reads. Derive it from the docs written before it (SECURITY pre-merge checklist, DATABASE migration rules, TESTING rules, ARCHITECTURE boundaries, CODE_STYLE prohibitions, CI checks). Use Code Review's severity words only: Important, Nit, Pre-existing. Name other docs in backticks, never as Markdown links (over 64 links → whole file skipped). Strip all template comments.
 - Seed SECURITY / CODE_STYLE / TESTING from the user's global rules if present (`~/.claude/rules/common/security.md`, `coding-style.md`, `testing.md`), then make them project-specific (real commands, real tools, real paths). Do not copy generic rules that don't apply to this stack.
 
 ### 7. Wire AGENTS.md into Claude Code
@@ -94,8 +97,9 @@ Claude Code reads `CLAUDE.md`, not `AGENTS.md`. Always:
 
 - List files created / updated / skipped.
 - List all open `TBD` / `OQ-n` items across docs, grouped by doc.
+- If `REVIEW.md` was written: tell the user Code Review reads it from the default branch (not the PR), and nit cap / skips / severity lowering only apply once the default branch is protected.
 - Do not commit unless the user asks.
 
 ## Refresh mode
 
-When the user asks to update/refresh docs in a project that already has them: rescan code, diff against what docs claim (stack versions, tables, folders, commands), propose a change list, apply only after approval. Never re-ask questions the docs already answer.
+When the user asks to update/refresh docs in a project that already has them: rescan code, diff against what docs claim (stack versions, tables, folders, commands), propose a change list, apply only after approval. Never re-ask questions the docs already answer. A finding the reviewer keeps raising wrongly (or keeps missing) → propose a `REVIEW.md` rule.

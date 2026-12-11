@@ -19,6 +19,7 @@ Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENT
 - Security rules: [SECURITY.md](SECURITY.md)
 - Code conventions: [CODE_STYLE.md](CODE_STYLE.md)
 - Testing: [TESTING.md](TESTING.md)
+- Review rules: [REVIEW.md](REVIEW.md)
 - Setup: [README.md](README.md)
 
 ## Policy
