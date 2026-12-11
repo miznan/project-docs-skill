@@ -32,7 +32,13 @@ bash project-docs-skill/install.sh
 
 The skill installs to `~/.claude/skills/project-docs` (or `$CLAUDE_CONFIG_DIR/skills/project-docs`). Restart Claude Code or run `/clear`, then run `/project-docs` in any project.
 
-Run the install again to update. To uninstall: `rm -rf ~/.claude/skills/project-docs`.
+To uninstall: `rm -rf ~/.claude/skills/project-docs`.
+
+### Update
+
+Run the same install command again. It overwrites the skill files in place. Then restart Claude Code or run `/clear`.
+
+Projects documented with an older version pick up new docs on the next run. In the project, run `/project-docs` (or say "update the project docs"). Refresh mode adds any doc that is missing, such as `REVIEW.md`, and syncs the existing docs with the code.
 
 ## What it does
 
@@ -54,7 +60,12 @@ Run the install again to update. To uninstall: `rm -rf ~/.claude/skills/project-
 7. **Wires AGENTS.md into Claude Code.** Claude Code reads `CLAUDE.md`, so the skill creates or updates it with an `@AGENTS.md` import.
 8. **Finishes with a report:** files created, updated and skipped, plus every open question grouped by doc.
 
-**Refresh mode:** run it again on a documented project. It diffs the docs against the code (versions, tables, folders, commands) and proposes updates.
+**Refresh mode:** run it again on a documented project, for example after a feature or a version bump when nobody updated the docs.
+- Adds any doc that is missing, using the existing docs as input.
+- Uses git to find the code that changed since each doc was last committed, and maps it to the docs it affects: dependencies to ARCHITECTURE, migrations to DATABASE, CI to TESTING, and so on.
+- Checks every concrete claim even outside the diff: paths, commands, versions, tables and links.
+- Fills sections added to the templates since the doc was written, if the code gives true facts for them.
+- Proposes one change list grouped by doc and applies it only after you approve it.
 
 `REVIEW.md` tunes Claude's code review: what counts as Important, a nit cap, paths to skip, and repo rules to check on every PR. Local `/code-review` (Claude Code v2.1.333+) reads it, and so does the managed [Claude Code Review](https://code.claude.com/docs/en/code-review) GitHub app (Team/Enterprise). The app reads it from the default branch, and only applies nit caps and skips when that branch is protected.
 
