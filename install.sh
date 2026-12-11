@@ -7,7 +7,7 @@ mkdir -p "$DEST/templates"
 cat > "$DEST/SKILL.md" <<'__PD_EOF__'
 ---
 name: project-docs
-description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps or refresh these docs in a project that already has some.
+description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps, add docs missing from an older run, or sync/update/refresh these docs after code changes in a project that already has some ("update docs", "sync docs", "docs are stale").
 ---
 
 # project-docs
@@ -41,7 +41,7 @@ Templates live in `templates/` next to this file (`~/.claude/skills/project-docs
   - Data: schema/migration files (Prisma, Drift, SQL, Supabase, ORM models).
   - Design: theme files, Tailwind config, CSS variables, font assets.
   - Quality: lint/format config, test dirs + framework, CI workflows, `.env.example`.
-  - Existing docs: every doc in the table above plus `CLAUDE.md`, `CONTRIBUTING.md`, `docs/`.
+  - Existing docs: every doc in the table above plus `CLAUDE.md`, `CONTRIBUTING.md`, `docs/`. Any doc from the table already present → follow **Refresh mode** (end of file) instead of steps 2–7.
   - If the project has a knowledge graph or codemap (e.g. `graphify-out/`), query it first.
 - **New project** (empty or near-empty dir): no scan. Go straight to questions.
 
@@ -109,7 +109,30 @@ Claude Code reads `CLAUDE.md`, not `AGENTS.md`. Always:
 
 ## Refresh mode
 
-When the user asks to update/refresh docs in a project that already has them: rescan code, diff against what docs claim (stack versions, tables, folders, commands), propose a change list, apply only after approval. Never re-ask questions the docs already answer. A finding the reviewer keeps raising wrongly (or keeps missing) → propose a `REVIEW.md` rule.
+Use when the project already has any of these docs and the user asks to update, refresh, sync or re-run. Goal: docs match the code as it is now, and every doc in the table exists. Never re-ask questions the docs already answer.
+
+1. **Inventory.** Check every doc in the Docs table. Missing doc (e.g. `REVIEW.md`, added in a later skill version) → create it via steps 3–6 for that doc only, using the existing docs as input.
+2. **Find what changed.** Per existing doc, baseline = `git log -1 --format=%H -- <doc>`. List code changed since: `git diff --name-status <baseline>..HEAD`, plus `git status --porcelain` for uncommitted work, plus `git log --oneline <baseline>..HEAD` for intent (features, version bumps). No git or doc never committed → treat every doc as stale and rescan in full.
+3. **Map changes to docs.** Rescan the changed areas (step 1 scan list) and check which docs they touch:
+
+   | Change | Docs to check |
+   |---|---|
+   | Manifest, lockfile, app version bump | ARCHITECTURE (stack, versions), README (setup, version), AGENTS (stack) |
+   | New/renamed folders, routes, entry points, services | ARCHITECTURE, AGENTS |
+   | Schema, migrations, models | DATABASE, SECURITY (data privacy) |
+   | Theme, Tailwind, CSS vars, fonts, new shared components | DESIGN_SYSTEM |
+   | Lint/format config | CODE_STYLE |
+   | Test dirs, test framework, CI workflows | TESTING, REVIEW |
+   | `.env.example`, auth, new external services or APIs | README (env vars), SECURITY |
+   | New user-facing features or removed ones | PRD (scope, journeys), README |
+   | Build, release, deploy scripts | README, ARCHITECTURE |
+
+4. **Check claims, not just diffs.** For every doc, verify concrete claims still hold even outside the diff: paths exist, commands exist in scripts/Makefile, versions match the lockfile, tables/columns match the schema, AGENTS.md indexes every doc that exists, `CLAUDE.md` imports `@AGENTS.md`, relative links resolve. Resolve any `TBD` / `OQ-n` the code now answers.
+5. **Template drift.** Compare each doc's headings with its current template. A section the template gained since → fill it only if code or existing docs give true facts; else leave it out (or `TBD` + `OQ-n`, never in REVIEW.md).
+6. **Propose.** One change list grouped by doc: `doc — section — docs say X — code says Y — proposed edit`. Mark which come from new code vs. stale claims vs. new sections. Ask only for decisions code cannot settle (e.g. a feature removed on purpose or by accident?). Apply only after approval; keep all user-written content not contradicted by code.
+7. **Finish** as in step 8, plus list docs that were already current.
+
+A finding the reviewer keeps raising wrongly (or keeps missing) → propose a `REVIEW.md` rule.
 __PD_EOF__
 cat > "$DEST/templates/AGENTS.md" <<'__PD_EOF__'
 # {App name}
