@@ -2,7 +2,7 @@
 
 <!-- Terse build substrate scaled to stakes. Fix only what two features built independently could get incompatibly wrong. Brownfield: ratify live conventions from code. Versions from manifest/lockfile. -->
 
-**Updated:** {YYYY-MM-DD} · Related: [PRD](PRD.md) · [DATABASE](DATABASE.md) · [DESIGN_SYSTEM](DESIGN_SYSTEM.md)
+**Updated:** {YYYY-MM-DD} · Related: [PRD](PRD.md) · [DATABASE](DATABASE.md) · [DESIGN_SYSTEM](DESIGN_SYSTEM.md) · [APP_MAP](APP_MAP.md)
 
 ## Overview
 
@@ -62,7 +62,7 @@ flowchart LR
 
 ## Routes / API
 
-<!-- Screens/routes or HTTP endpoints. Payload detail lives in code or an OpenAPI file — link it. Omit if none. -->
+<!-- HTTP endpoints, plus screens/routes only when APP_MAP.md is skipped (APP_MAP owns screen → file paths). Payload detail lives in code or an OpenAPI file — link it. Omit if none. -->
 
 | Route / endpoint | Method | Purpose | Auth |
 |---|---|---|---|

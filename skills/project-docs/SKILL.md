@@ -1,11 +1,11 @@
 ---
 name: project-docs
-description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps, add docs missing from an older run, or sync/update/refresh these docs after code changes in a project that already has some ("update docs", "sync docs", "docs are stale").
+description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, APP_MAP.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs / app map", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps, add docs missing from an older run, or sync/update/refresh these docs after code changes in a project that already has some ("update docs", "sync docs", "docs are stale").
 ---
 
 # project-docs
 
-Create or complete the ten project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
+Create or complete the eleven project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
 
 Templates live in `templates/` next to this file (`~/.claude/skills/project-docs/templates/`). Read each template only when writing that doc. Structure adapted from BMAD-METHOD (MIT, github.com/bmad-code-org/BMAD-METHOD).
 
@@ -17,6 +17,7 @@ Templates live in `templates/` next to this file (`~/.claude/skills/project-docs
 | `ARCHITECTURE.md` | Paradigm, boundaries, stack, decisions (AD-n), folder structure, routes/API | `ARCHITECTURE.md` |
 | `DATABASE.md` | Tables, ERD, indexes, migrations, data lifecycle | `DATABASE.md` |
 | `DESIGN_SYSTEM.md` | Tokens (YAML frontmatter), color, type, spacing, components, do/don't | `DESIGN_SYSTEM.md` |
+| `APP_MAP.md` | Screens and user actions → the files that implement them (UI, handler, logic, data), shared components, state, feature dependencies | `APP_MAP.md` |
 | `SECURITY.md` | Threat surface, secrets, auth, input validation, data privacy, vuln reporting | `SECURITY.md` |
 | `CODE_STYLE.md` | Language rules, naming, structure, error handling, imports, lint/format | `CODE_STYLE.md` |
 | `TESTING.md` | Test pyramid, frameworks, commands, coverage target, what to test | `TESTING.md` |
@@ -73,16 +74,17 @@ Stop asking when every doc can be written with no invented facts. Max ~4 rounds;
 
 ### 5. Confirm skips
 
-A doc may not apply (no DB → `DATABASE.md`; CLI/API with no UI → `DESIGN_SYSTEM.md`). Ask before skipping. If skipped, either omit the file or write a one-line `N/A — <reason>` file — user's choice. Omit template sections that have nothing true to say; never leave empty headings.
+A doc may not apply (no DB → `DATABASE.md`; CLI/API with no UI → `DESIGN_SYSTEM.md`; no code yet → `APP_MAP.md`, created on the first refresh once code exists). Ask before skipping. If skipped, either omit the file or write a one-line `N/A — <reason>` file — user's choice. Omit template sections that have nothing true to say; never leave empty headings.
 
 ### 6. Write order
 
-PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
+PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → APP_MAP → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
 
 Doc rules:
 - Terse. Bullets and tables over prose. Imperative lines for rules ("Use X", "Never Y — use Z instead").
 - One fact lives in one doc; others link to it.
 - Diagrams in mermaid (` ```mermaid `): ERD in DATABASE, system/dependency flowchart in ARCHITECTURE, journey flowchart in PRD when it branches.
+- `APP_MAP.md` lists only files that exist — check every path with Glob before writing. Screens and the action → file trace live there; ARCHITECTURE keeps the endpoint list, AGENTS links to APP_MAP instead of repeating screen paths.
 - `SECURITY.md` must keep a `## Reporting a vulnerability` section — GitHub shows this file as the repo's security policy.
 - `REVIEW.md` holds only rules that change review behavior; project context stays in AGENTS.md/CLAUDE.md, which the reviewer already reads. Derive it from the docs written before it (SECURITY pre-merge checklist, DATABASE migration rules, TESTING rules, ARCHITECTURE boundaries, CODE_STYLE prohibitions, CI checks). Use Code Review's severity words only: Important, Nit, Pre-existing. Name other docs in backticks, never as Markdown links (over 64 links → whole file skipped). Strip all template comments.
 - Seed SECURITY / CODE_STYLE / TESTING from the user's global rules if present (`~/.claude/rules/common/security.md`, `coding-style.md`, `testing.md`), then make them project-specific (real commands, real tools, real paths). Do not copy generic rules that don't apply to this stack.
@@ -104,20 +106,20 @@ Claude Code reads `CLAUDE.md`, not `AGENTS.md`. Always:
 
 Use when the project already has any of these docs and the user asks to update, refresh, sync or re-run. Goal: docs match the code as it is now, and every doc in the table exists. Never re-ask questions the docs already answer.
 
-1. **Inventory.** Check every doc in the Docs table. Missing doc (e.g. `REVIEW.md`, added in a later skill version) → create it via steps 3–6 for that doc only, using the existing docs as input.
+1. **Inventory.** Check every doc in the Docs table. Missing doc (e.g. `REVIEW.md` or `APP_MAP.md`, added in a later skill version) → create it via steps 3–6 for that doc only, using the existing docs as input.
 2. **Find what changed.** Per existing doc, baseline = `git log -1 --format=%H -- <doc>`. List code changed since: `git diff --name-status <baseline>..HEAD`, plus `git status --porcelain` for uncommitted work, plus `git log --oneline <baseline>..HEAD` for intent (features, version bumps). No git or doc never committed → treat every doc as stale and rescan in full.
 3. **Map changes to docs.** Rescan the changed areas (step 1 scan list) and check which docs they touch:
 
    | Change | Docs to check |
    |---|---|
    | Manifest, lockfile, app version bump | ARCHITECTURE (stack, versions), README (setup, version), AGENTS (stack) |
-   | New/renamed folders, routes, entry points, services | ARCHITECTURE, AGENTS |
+   | New/renamed folders, routes, entry points, services | ARCHITECTURE, APP_MAP, AGENTS |
    | Schema, migrations, models | DATABASE, SECURITY (data privacy) |
-   | Theme, Tailwind, CSS vars, fonts, new shared components | DESIGN_SYSTEM |
+   | Theme, Tailwind, CSS vars, fonts, new shared components | DESIGN_SYSTEM, APP_MAP (shared components) |
    | Lint/format config | CODE_STYLE |
    | Test dirs, test framework, CI workflows | TESTING, REVIEW |
    | `.env.example`, auth, new external services or APIs | README (env vars), SECURITY |
-   | New user-facing features or removed ones | PRD (scope, journeys), README |
+   | New user-facing features or removed ones | PRD (scope, journeys), APP_MAP, README |
    | Build, release, deploy scripts | README, ARCHITECTURE |
 
 4. **Check claims, not just diffs.** For every doc, verify concrete claims still hold even outside the diff: paths exist, commands exist in scripts/Makefile, versions match the lockfile, tables/columns match the schema, AGENTS.md indexes every doc that exists, `CLAUDE.md` imports `@AGENTS.md`, relative links resolve. Resolve any `TBD` / `OQ-n` the code now answers.
