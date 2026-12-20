@@ -8,6 +8,7 @@ A [Claude Code](https://claude.com/claude-code) skill that sets up a full set of
 ├── ARCHITECTURE.md    # System diagram, stack, decisions, routes & folder structure
 ├── DATABASE.md        # Schema, ERD, indexes & migrations
 ├── DESIGN_SYSTEM.md   # UI tokens, colors, typography & component rules
+├── APP_MAP.md         # Screens & user actions → the files that implement them
 ├── SECURITY.md        # Threat surface, secrets, data privacy & vuln reporting
 ├── CODE_STYLE.md      # Naming, structure, error handling, lint/format
 ├── TESTING.md         # Test pyramid, commands, coverage, E2E journeys
@@ -38,7 +39,7 @@ To uninstall: `rm -rf ~/.claude/skills/project-docs`.
 
 Run the same install command again. It overwrites the skill files in place. Then restart Claude Code or run `/clear`.
 
-Projects documented with an older version pick up new docs on the next run. In the project, run `/project-docs` (or say "update the project docs"). Refresh mode adds any doc that is missing, such as `REVIEW.md`, and syncs the existing docs with the code.
+Projects documented with an older version pick up new docs on the next run. In the project, run `/project-docs` (or say "update the project docs"). Refresh mode adds any doc that is missing, such as `REVIEW.md` or `APP_MAP.md`, and syncs the existing docs with the code.
 
 ## What it does
 
@@ -56,7 +57,7 @@ Projects documented with an older version pick up new docs on the next run. In t
    - Suggestions are marked `(proposed — confirm)`.
    - Versions come from the lockfile or manifest, not memory.
 5. **Asks before skipping.** It confirms before leaving out a doc that doesn't apply, such as `DATABASE.md` for an app with no DB.
-6. **Writes in dependency order:** PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS. Later docs link to earlier ones instead of repeating them.
+6. **Writes in dependency order:** PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → APP_MAP → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS. Later docs link to earlier ones instead of repeating them.
 7. **Wires AGENTS.md into Claude Code.** Claude Code reads `CLAUDE.md`, so the skill creates or updates it with an `@AGENTS.md` import.
 8. **Finishes with a report:** files created, updated and skipped, plus every open question grouped by doc.
 
@@ -86,6 +87,8 @@ To change the skill, edit `skills/project-docs/`, then run `bash build.sh` and c
 ## Credits
 
 The PRD, architecture, design-system and agent-rules structures are adapted from [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) (MIT). This project is not affiliated with or endorsed by BMad Code, LLC.
+
+The app-map layout (screens table and action → file trace) is inspired by [PrintStash](https://github.com/xiao-villamor/PrintStash)'s `APP-MAP.md`.
 
 ## License
 

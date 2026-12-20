@@ -14,6 +14,7 @@ Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENT
 
 - Product & scope: [PRD.md](PRD.md)
 - Architecture, stack, folders: [ARCHITECTURE.md](ARCHITECTURE.md)
+- Screen / feature → files: [APP_MAP.md](APP_MAP.md)
 - Schema & migrations: [DATABASE.md](DATABASE.md)
 - UI tokens & components: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
 - Security rules: [SECURITY.md](SECURITY.md)
@@ -30,7 +31,7 @@ Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENT
 
 ## Where things are
 
-<!-- Entry points and "read X before touching Y" pointers. -->
+<!-- Entry points and "read X before touching Y" pointers. Screen and feature → file paths live in APP_MAP — link it, don't repeat them. -->
 
 -
 

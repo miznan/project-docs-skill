@@ -7,12 +7,12 @@ mkdir -p "$DEST/templates"
 cat > "$DEST/SKILL.md" <<'__PD_EOF__'
 ---
 name: project-docs
-description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps, add docs missing from an older run, or sync/update/refresh these docs after code changes in a project that already has some ("update docs", "sync docs", "docs are stale").
+description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, APP_MAP.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs / app map", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps, add docs missing from an older run, or sync/update/refresh these docs after code changes in a project that already has some ("update docs", "sync docs", "docs are stale").
 ---
 
 # project-docs
 
-Create or complete the ten project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
+Create or complete the eleven project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
 
 Templates live in `templates/` next to this file (`~/.claude/skills/project-docs/templates/`). Read each template only when writing that doc. Structure adapted from BMAD-METHOD (MIT, github.com/bmad-code-org/BMAD-METHOD).
 
@@ -24,6 +24,7 @@ Templates live in `templates/` next to this file (`~/.claude/skills/project-docs
 | `ARCHITECTURE.md` | Paradigm, boundaries, stack, decisions (AD-n), folder structure, routes/API | `ARCHITECTURE.md` |
 | `DATABASE.md` | Tables, ERD, indexes, migrations, data lifecycle | `DATABASE.md` |
 | `DESIGN_SYSTEM.md` | Tokens (YAML frontmatter), color, type, spacing, components, do/don't | `DESIGN_SYSTEM.md` |
+| `APP_MAP.md` | Screens and user actions → the files that implement them (UI, handler, logic, data), shared components, state, feature dependencies | `APP_MAP.md` |
 | `SECURITY.md` | Threat surface, secrets, auth, input validation, data privacy, vuln reporting | `SECURITY.md` |
 | `CODE_STYLE.md` | Language rules, naming, structure, error handling, imports, lint/format | `CODE_STYLE.md` |
 | `TESTING.md` | Test pyramid, frameworks, commands, coverage target, what to test | `TESTING.md` |
@@ -80,16 +81,17 @@ Stop asking when every doc can be written with no invented facts. Max ~4 rounds;
 
 ### 5. Confirm skips
 
-A doc may not apply (no DB → `DATABASE.md`; CLI/API with no UI → `DESIGN_SYSTEM.md`). Ask before skipping. If skipped, either omit the file or write a one-line `N/A — <reason>` file — user's choice. Omit template sections that have nothing true to say; never leave empty headings.
+A doc may not apply (no DB → `DATABASE.md`; CLI/API with no UI → `DESIGN_SYSTEM.md`; no code yet → `APP_MAP.md`, created on the first refresh once code exists). Ask before skipping. If skipped, either omit the file or write a one-line `N/A — <reason>` file — user's choice. Omit template sections that have nothing true to say; never leave empty headings.
 
 ### 6. Write order
 
-PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
+PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → APP_MAP → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
 
 Doc rules:
 - Terse. Bullets and tables over prose. Imperative lines for rules ("Use X", "Never Y — use Z instead").
 - One fact lives in one doc; others link to it.
 - Diagrams in mermaid (` ```mermaid `): ERD in DATABASE, system/dependency flowchart in ARCHITECTURE, journey flowchart in PRD when it branches.
+- `APP_MAP.md` lists only files that exist — check every path with Glob before writing. Screens and the action → file trace live there; ARCHITECTURE keeps the endpoint list, AGENTS links to APP_MAP instead of repeating screen paths.
 - `SECURITY.md` must keep a `## Reporting a vulnerability` section — GitHub shows this file as the repo's security policy.
 - `REVIEW.md` holds only rules that change review behavior; project context stays in AGENTS.md/CLAUDE.md, which the reviewer already reads. Derive it from the docs written before it (SECURITY pre-merge checklist, DATABASE migration rules, TESTING rules, ARCHITECTURE boundaries, CODE_STYLE prohibitions, CI checks). Use Code Review's severity words only: Important, Nit, Pre-existing. Name other docs in backticks, never as Markdown links (over 64 links → whole file skipped). Strip all template comments.
 - Seed SECURITY / CODE_STYLE / TESTING from the user's global rules if present (`~/.claude/rules/common/security.md`, `coding-style.md`, `testing.md`), then make them project-specific (real commands, real tools, real paths). Do not copy generic rules that don't apply to this stack.
@@ -111,20 +113,20 @@ Claude Code reads `CLAUDE.md`, not `AGENTS.md`. Always:
 
 Use when the project already has any of these docs and the user asks to update, refresh, sync or re-run. Goal: docs match the code as it is now, and every doc in the table exists. Never re-ask questions the docs already answer.
 
-1. **Inventory.** Check every doc in the Docs table. Missing doc (e.g. `REVIEW.md`, added in a later skill version) → create it via steps 3–6 for that doc only, using the existing docs as input.
+1. **Inventory.** Check every doc in the Docs table. Missing doc (e.g. `REVIEW.md` or `APP_MAP.md`, added in a later skill version) → create it via steps 3–6 for that doc only, using the existing docs as input.
 2. **Find what changed.** Per existing doc, baseline = `git log -1 --format=%H -- <doc>`. List code changed since: `git diff --name-status <baseline>..HEAD`, plus `git status --porcelain` for uncommitted work, plus `git log --oneline <baseline>..HEAD` for intent (features, version bumps). No git or doc never committed → treat every doc as stale and rescan in full.
 3. **Map changes to docs.** Rescan the changed areas (step 1 scan list) and check which docs they touch:
 
    | Change | Docs to check |
    |---|---|
    | Manifest, lockfile, app version bump | ARCHITECTURE (stack, versions), README (setup, version), AGENTS (stack) |
-   | New/renamed folders, routes, entry points, services | ARCHITECTURE, AGENTS |
+   | New/renamed folders, routes, entry points, services | ARCHITECTURE, APP_MAP, AGENTS |
    | Schema, migrations, models | DATABASE, SECURITY (data privacy) |
-   | Theme, Tailwind, CSS vars, fonts, new shared components | DESIGN_SYSTEM |
+   | Theme, Tailwind, CSS vars, fonts, new shared components | DESIGN_SYSTEM, APP_MAP (shared components) |
    | Lint/format config | CODE_STYLE |
    | Test dirs, test framework, CI workflows | TESTING, REVIEW |
    | `.env.example`, auth, new external services or APIs | README (env vars), SECURITY |
-   | New user-facing features or removed ones | PRD (scope, journeys), README |
+   | New user-facing features or removed ones | PRD (scope, journeys), APP_MAP, README |
    | Build, release, deploy scripts | README, ARCHITECTURE |
 
 4. **Check claims, not just diffs.** For every doc, verify concrete claims still hold even outside the diff: paths exist, commands exist in scripts/Makefile, versions match the lockfile, tables/columns match the schema, AGENTS.md indexes every doc that exists, `CLAUDE.md` imports `@AGENTS.md`, relative links resolve. Resolve any `TBD` / `OQ-n` the code now answers.
@@ -151,6 +153,7 @@ Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENT
 
 - Product & scope: [PRD.md](PRD.md)
 - Architecture, stack, folders: [ARCHITECTURE.md](ARCHITECTURE.md)
+- Screen / feature → files: [APP_MAP.md](APP_MAP.md)
 - Schema & migrations: [DATABASE.md](DATABASE.md)
 - UI tokens & components: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
 - Security rules: [SECURITY.md](SECURITY.md)
@@ -167,7 +170,7 @@ Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENT
 
 ## Where things are
 
-<!-- Entry points and "read X before touching Y" pointers. -->
+<!-- Entry points and "read X before touching Y" pointers. Screen and feature → file paths live in APP_MAP — link it, don't repeat them. -->
 
 -
 
@@ -185,12 +188,64 @@ Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENT
 
 -
 __PD_EOF__
+cat > "$DEST/templates/APP_MAP.md" <<'__PD_EOF__'
+# {App name} — App map
+
+<!-- Navigation index: what a user sees or does → the files that implement it, so an agent opens the right file without searching.
+Code only: every path must exist — check each with Glob before writing; never list a planned file. No code yet → skip this doc (ask first).
+Link, never repeat: stack and paradigm → ARCHITECTURE, endpoint list → ARCHITECTURE Routes / API, tables → DATABASE, tokens and visual rules → DESIGN_SYSTEM, auth rules → SECURITY.
+Paths are relative to the repo root unless a table names a narrower base. One row per user task, not per file. Scale to the app: a small app may need only Screens and Feature map. -->
+
+**Updated:** {YYYY-MM-DD} · Related: [ARCHITECTURE](ARCHITECTURE.md) · [PRD](PRD.md) · [DATABASE](DATABASE.md)
+
+Find a screen in Screens or a user action in Feature map, then open its files. {Entry points: app entry file, router file.}
+
+## Screens
+
+<!-- Every route or screen. Mark URL params with {braces}. Omit for apps with no UI (CLI, API) — Feature map covers commands and endpoints. -->
+
+| Route / screen | User task | Route file | Screen / page |
+|---|---|---|---|
+| | | | |
+
+## Feature map
+
+<!-- One row per user action, grouped under ### headings by PRD journey or domain. Trace one layer per column: UI → handler or endpoint → logic → data. Write — where a layer does not exist. Several files in one cell: space-separated, most important first. -->
+
+### {Journey or domain}
+
+| Action | UI | Handler / API | Logic | Data |
+|---|---|---|---|---|
+| {Screen → action} | | | | |
+
+## Shared components
+
+<!-- Components or widgets used by two or more screens. Visual rules stay in DESIGN_SYSTEM. Omit if none. -->
+
+| Component | File | Used by |
+|---|---|---|
+| | | |
+
+## State
+
+<!-- Where app state lives (stores, providers, query cache, local storage) and who writes and reads it. Omit if state is local to each screen. -->
+
+| State / store | File | Written by | Read by |
+|---|---|---|---|
+| | | | |
+
+## Feature dependencies
+
+<!-- Features that break when another changes: shared data, shared state, required order (e.g. onboarding before sync). Omit if none. -->
+
+- {Feature A} → {Feature B}: {what couples them}
+__PD_EOF__
 cat > "$DEST/templates/ARCHITECTURE.md" <<'__PD_EOF__'
 # {App name} — Architecture
 
 <!-- Terse build substrate scaled to stakes. Fix only what two features built independently could get incompatibly wrong. Brownfield: ratify live conventions from code. Versions from manifest/lockfile. -->
 
-**Updated:** {YYYY-MM-DD} · Related: [PRD](PRD.md) · [DATABASE](DATABASE.md) · [DESIGN_SYSTEM](DESIGN_SYSTEM.md)
+**Updated:** {YYYY-MM-DD} · Related: [PRD](PRD.md) · [DATABASE](DATABASE.md) · [DESIGN_SYSTEM](DESIGN_SYSTEM.md) · [APP_MAP](APP_MAP.md)
 
 ## Overview
 
@@ -250,7 +305,7 @@ flowchart LR
 
 ## Routes / API
 
-<!-- Screens/routes or HTTP endpoints. Payload detail lives in code or an OpenAPI file — link it. Omit if none. -->
+<!-- HTTP endpoints, plus screens/routes only when APP_MAP.md is skipped (APP_MAP owns screen → file paths). Payload detail lives in code or an OpenAPI file — link it. Omit if none. -->
 
 | Route / endpoint | Method | Purpose | Auth |
 |---|---|---|---|
@@ -575,7 +630,7 @@ cd {dir}
 
 ## Project docs
 
-- [PRD](PRD.md) · [Architecture](ARCHITECTURE.md) · [Database](DATABASE.md) · [Design system](DESIGN_SYSTEM.md)
+- [PRD](PRD.md) · [Architecture](ARCHITECTURE.md) · [Database](DATABASE.md) · [Design system](DESIGN_SYSTEM.md) · [App map](APP_MAP.md)
 - [Security](SECURITY.md) · [Code style](CODE_STYLE.md) · [Testing](TESTING.md) · [Review rules](REVIEW.md) · [Agent rules](AGENTS.md)
 
 ## License
