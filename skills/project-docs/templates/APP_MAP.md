@@ -19,13 +19,14 @@ Find a screen in Screens or a user action in Feature map, then open its files. {
 
 ## Feature map
 
-<!-- One row per user action, grouped under ### headings by PRD journey or domain. Trace one layer per column: UI → handler or endpoint → logic → data. Write — where a layer does not exist. Several files in one cell: space-separated, most important first. -->
+<!-- One row per user action, grouped under ### headings by PRD journey or domain. Trace one layer per column: UI → handler or endpoint → logic → data. Write — where a layer does not exist. Several files in one cell: space-separated, most important first.
+Proves it works: the user-visible end state that shows the action worked (e.g. "status 'Saved' shows and reopened item has both values"). Unknown → TBD plus an OQ-n in Open questions. -->
 
 ### {Journey or domain}
 
-| Action | UI | Handler / API | Logic | Data |
-|---|---|---|---|---|
-| {Screen → action} | | | | |
+| Action | UI | Handler / API | Logic | Data | Proves it works |
+|---|---|---|---|---|---|
+| {Screen → action} | | | | | |
 
 ## Shared components
 
@@ -48,3 +49,13 @@ Find a screen in Screens or a user action in Feature map, then open its files. {
 <!-- Features that break when another changes: shared data, shared state, required order (e.g. onboarding before sync). Omit if none. -->
 
 - {Feature A} → {Feature B}: {what couples them}
+
+## Gotchas
+
+<!-- Traps that make a check pass or fail falsely (e.g. "titles are trimmed on save, assert the rendered title"). Omit if none. -->
+
+-
+
+## Open questions
+
+- OQ-1 —

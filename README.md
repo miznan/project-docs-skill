@@ -1,10 +1,11 @@
 # project-docs — Claude Code skill
 
-A [Claude Code](https://claude.com/claude-code) skill that sets up a full set of project docs for a new or existing project. It reads your codebase first, then asks you only what the code can't answer. Nothing is invented: every unknown becomes a `TBD` with an open question.
+A [Claude Code](https://claude.com/claude-code) skill that sets up a full set of twelve project docs for a new or existing project. It reads your codebase first, then asks you only what the code can't answer. Nothing is invented: every unknown becomes a `TBD` with an open question.
 
 ```
 ├── AGENTS.md          # Rules, tech stack & conventions for AI coding agents
 ├── PRD.md             # Product requirements, user journeys & non-goals
+├── GLOSSARY.md        # Domain terms, canonical names & words to avoid
 ├── ARCHITECTURE.md    # System diagram, stack, decisions, routes & folder structure
 ├── DATABASE.md        # Schema, ERD, indexes & migrations
 ├── DESIGN_SYSTEM.md   # UI tokens, colors, typography & component rules
@@ -47,7 +48,7 @@ Projects documented with an older version pick up new docs on the next run. In t
    - Existing project: scans manifests, the source tree, schema and migrations, theme files, lint/test/CI config, and existing docs, then plays back what it found so you can correct it.
    - New project: goes straight to questions.
 2. **Asks only what the code can't answer.**
-   - Open questions (problem, users, journeys, non-goals, success) as one free-form prompt.
+   - Open questions (problem, users, journeys, non-goals, success, domain terms) as one free-form prompt.
    - Fixed choices (stack, DB, auth, design posture, test tools) as multiple-choice rounds. At most ~4 rounds.
 3. **Never overwrites.**
    - Missing docs are created from templates.
@@ -57,7 +58,7 @@ Projects documented with an older version pick up new docs on the next run. In t
    - Suggestions are marked `(proposed — confirm)`.
    - Versions come from the lockfile or manifest, not memory.
 5. **Asks before skipping.** It confirms before leaving out a doc that doesn't apply, such as `DATABASE.md` for an app with no DB.
-6. **Writes in dependency order:** PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → APP_MAP → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS. Later docs link to earlier ones instead of repeating them.
+6. **Writes in dependency order:** PRD → GLOSSARY → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → APP_MAP → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS. Later docs link to earlier ones instead of repeating them.
 7. **Wires AGENTS.md into Claude Code.** Claude Code reads `CLAUDE.md`, so the skill creates or updates it with an `@AGENTS.md` import.
 8. **Finishes with a report:** files created, updated and skipped, plus every open question grouped by doc.
 
@@ -77,7 +78,8 @@ If you keep global rules in `~/.claude/rules/common/` (`security.md`, `coding-st
 ```
 skills/project-docs/
 ├── SKILL.md           # workflow Claude follows
-└── templates/         # one skeleton per doc
+├── templates/         # one skeleton per doc
+└── references/        # writing guides read before writing docs
 install.sh             # self-contained installer (generated)
 build.sh               # regenerates install.sh from skills/project-docs/
 ```
@@ -89,6 +91,8 @@ To change the skill, edit `skills/project-docs/`, then run `bash build.sh` and c
 The PRD, architecture, design-system and agent-rules structures are adapted from [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) (MIT). This project is not affiliated with or endorsed by BMad Code, LLC.
 
 The app-map layout (screens table and action → file trace) is inspired by [PrintStash](https://github.com/xiao-villamor/PrintStash)'s `APP-MAP.md`.
+
+The glossary format, the three-part test for recording architecture decisions, and `references/writing-for-agents.md` are adapted from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). `references/writing-style.md` and the "Enforced by" policy table are adapted from pstack in [cursor/plugins](https://github.com/cursor/plugins) (MIT). This project is not affiliated with or endorsed by Matt Pocock, Lauren Tan, or Cursor.
 
 ## License
 

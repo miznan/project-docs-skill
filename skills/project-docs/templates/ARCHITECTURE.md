@@ -36,7 +36,8 @@ flowchart LR
 
 ## Decisions
 
-<!-- Only non-obvious trade-offs. Keep IDs stable; never renumber. -->
+<!-- Record an AD-n only when all three hold (test adapted from mattpocock/skills, MIT): (1) hard to reverse, (2) surprising to a future reader without context, (3) the result of a real trade-off between genuine alternatives. Fails any one → leave it out.
+When the code moves on: write a new AD-n, list the old approach under its Why ("we did X, dropped it because Y"), and mark the old AD-n superseded by the new one. Keep IDs stable; never renumber. -->
 
 ### AD-1 — {decision}
 
