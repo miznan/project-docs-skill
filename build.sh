@@ -9,7 +9,8 @@ cd "$(dirname "$0")/skills/project-docs"
   echo 'set -euo pipefail'
   echo 'DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/project-docs"'
   echo 'mkdir -p "$DEST/templates"'
-  for f in SKILL.md templates/*.md; do
+  echo 'mkdir -p "$DEST/references"'
+  for f in SKILL.md templates/*.md references/*.md; do
     if grep -q '__PD_EOF__' "$f"; then echo "delimiter clash in $f" >&2; exit 1; fi
     echo "cat > \"\$DEST/$f\" <<'__PD_EOF__'"
     cat "$f"

@@ -4,23 +4,29 @@
 set -euo pipefail
 DEST="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/project-docs"
 mkdir -p "$DEST/templates"
+mkdir -p "$DEST/references"
 cat > "$DEST/SKILL.md" <<'__PD_EOF__'
 ---
 name: project-docs
-description: Initialize a new or existing project with a full set of project docs — AGENTS.md, PRD.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, APP_MAP.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs / app map", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps, add docs missing from an older run, or sync/update/refresh these docs after code changes in a project that already has some ("update docs", "sync docs", "docs are stale").
+description: Initialize a new or existing project with a full set of twelve project docs — AGENTS.md, PRD.md, GLOSSARY.md, ARCHITECTURE.md, DATABASE.md, DESIGN_SYSTEM.md, APP_MAP.md, SECURITY.md, CODE_STYLE.md, TESTING.md, REVIEW.md, README.md. Reads the codebase first, then asks the user clarifying questions to fill what the code cannot answer. Use when the user says "init project docs", "initialize project", "create AGENTS.md / PRD / architecture docs / app map / glossary", "define domain terms", "scaffold docs", "document this project", or invokes /project-docs. Also use to fill gaps, add docs missing from an older run, or sync/update/refresh these docs after code changes in a project that already has some ("update docs", "sync docs", "docs are stale").
 ---
 
 # project-docs
 
-Create or complete the eleven project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
+Create or complete the twelve project docs at the project root, grounded in real code and real answers from the user. Never invent facts to fill a section.
 
 Templates live in `templates/` next to this file (`~/.claude/skills/project-docs/templates/`). Read each template only when writing that doc. Structure adapted from BMAD-METHOD (MIT, github.com/bmad-code-org/BMAD-METHOD).
+
+Writing guides live in `references/` next to this file. Read each only when writing:
+- `references/writing-style.md` before writing any doc.
+- `references/writing-for-agents.md` before writing `AGENTS.md` and `REVIEW.md`.
 
 ## Docs
 
 | File | Purpose | Template |
 |---|---|---|
 | `PRD.md` | Problem, users, journeys, scope, non-goals, success | `PRD.md` |
+| `GLOSSARY.md` | Domain terms, canonical names, words to avoid | `GLOSSARY.md` |
 | `ARCHITECTURE.md` | Paradigm, boundaries, stack, decisions (AD-n), folder structure, routes/API | `ARCHITECTURE.md` |
 | `DATABASE.md` | Tables, ERD, indexes, migrations, data lifecycle | `DATABASE.md` |
 | `DESIGN_SYSTEM.md` | Tokens (YAML frontmatter), color, type, spacing, components, do/don't | `DESIGN_SYSTEM.md` |
@@ -63,6 +69,7 @@ Two kinds of question. Batch them in rounds; skip any question already answered 
 - The main journey(s): who starts where, what do they get at the end?
 - What is explicitly NOT in scope / will never be built?
 - What does success look like when this ships — how will you know?
+- Which words in this project mean something specific (entities, statuses, roles)? Any terms people use loosely or in two ways?
 
 **Discrete choices → AskUserQuestion tool.** Limits: 1–4 questions per call, 2–4 options each, `header` ≤12 chars, put recommended option first with "(Recommended)". User can always pick "Other". Typical rounds (ask only those still open):
 - Round A — Platform & stack: platform (web/mobile/desktop/CLI/API), framework, language, hosting/deploy target.
@@ -81,15 +88,17 @@ Stop asking when every doc can be written with no invented facts. Max ~4 rounds;
 
 ### 5. Confirm skips
 
-A doc may not apply (no DB → `DATABASE.md`; CLI/API with no UI → `DESIGN_SYSTEM.md`; no code yet → `APP_MAP.md`, created on the first refresh once code exists). Ask before skipping. If skipped, either omit the file or write a one-line `N/A — <reason>` file — user's choice. Omit template sections that have nothing true to say; never leave empty headings.
+A doc may not apply (no DB → `DATABASE.md`; CLI/API with no UI → `DESIGN_SYSTEM.md`; no code yet → `APP_MAP.md`, created on the first refresh once code exists; no domain-specific terms → `GLOSSARY.md`). Ask before skipping. If skipped, either omit the file or write a one-line `N/A — <reason>` file — user's choice. Omit template sections that have nothing true to say; never leave empty headings.
 
 ### 6. Write order
 
-PRD → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → APP_MAP → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
+PRD → GLOSSARY → ARCHITECTURE → DATABASE → DESIGN_SYSTEM → APP_MAP → SECURITY → CODE_STYLE → TESTING → REVIEW → README → AGENTS (last, it links all others). Later docs cite earlier ones by relative link instead of repeating content (e.g. TESTING links ARCHITECTURE for folder layout).
 
 Doc rules:
 - Terse. Bullets and tables over prose. Imperative lines for rules ("Use X", "Never Y — use Z instead").
 - One fact lives in one doc; others link to it.
+- Other docs use the GLOSSARY canonical term for each concept, never an `_Avoid_` word.
+- Record an `AD-n` in ARCHITECTURE only when the decision is (1) hard to reverse, (2) surprising to a future reader without context, and (3) the result of a real trade-off. Fails any one → leave it out.
 - Diagrams in mermaid (` ```mermaid `): ERD in DATABASE, system/dependency flowchart in ARCHITECTURE, journey flowchart in PRD when it branches.
 - `APP_MAP.md` lists only files that exist — check every path with Glob before writing. Screens and the action → file trace live there; ARCHITECTURE keeps the endpoint list, AGENTS links to APP_MAP instead of repeating screen paths.
 - `SECURITY.md` must keep a `## Reporting a vulnerability` section — GitHub shows this file as the repo's security policy.
@@ -128,13 +137,16 @@ Use when the project already has any of these docs and the user asks to update, 
    | `.env.example`, auth, new external services or APIs | README (env vars), SECURITY |
    | New user-facing features or removed ones | PRD (scope, journeys), APP_MAP, README |
    | Build, release, deploy scripts | README, ARCHITECTURE |
+   | New entities, statuses, enums, renamed domain types | GLOSSARY, DATABASE |
 
-4. **Check claims, not just diffs.** For every doc, verify concrete claims still hold even outside the diff: paths exist, commands exist in scripts/Makefile, versions match the lockfile, tables/columns match the schema, AGENTS.md indexes every doc that exists, `CLAUDE.md` imports `@AGENTS.md`, relative links resolve. Resolve any `TBD` / `OQ-n` the code now answers.
+4. **Check claims, not just diffs.** For every doc, verify concrete claims still hold even outside the diff: paths exist, commands exist in scripts/Makefile, versions match the lockfile, tables/columns match the schema, AGENTS.md indexes every doc that exists, `CLAUDE.md` imports `@AGENTS.md`, relative links resolve, every `_Avoid_` word is absent from the other docs. Resolve any `TBD` / `OQ-n` the code now answers.
 5. **Template drift.** Compare each doc's headings with its current template. A section the template gained since → fill it only if code or existing docs give true facts; else leave it out (or `TBD` + `OQ-n`, never in REVIEW.md).
 6. **Propose.** One change list grouped by doc: `doc — section — docs say X — code says Y — proposed edit`. Mark which come from new code vs. stale claims vs. new sections. Ask only for decisions code cannot settle (e.g. a feature removed on purpose or by accident?). Apply only after approval; keep all user-written content not contradicted by code.
 7. **Finish** as in step 8, plus list docs that were already current.
 
 A finding the reviewer keeps raising wrongly (or keeps missing) → propose a `REVIEW.md` rule.
+
+A rule an agent keeps breaking whose AGENTS.md Policy row says `judgment` → propose a check for it (lint, type, test, CI check or hook) and name it in Enforced by.
 __PD_EOF__
 cat > "$DEST/templates/AGENTS.md" <<'__PD_EOF__'
 # {App name}
@@ -152,6 +164,7 @@ Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENT
 ## Docs
 
 - Product & scope: [PRD.md](PRD.md)
+- Domain terms: [GLOSSARY.md](GLOSSARY.md)
 - Architecture, stack, folders: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Screen / feature → files: [APP_MAP.md](APP_MAP.md)
 - Schema & migrations: [DATABASE.md](DATABASE.md)
@@ -164,9 +177,13 @@ Claude Code reads CLAUDE.md, not AGENTS.md — ensure CLAUDE.md contains `@AGENT
 
 ## Policy
 
-<!-- Hard rules: branching, versioning, release, privacy/data invariants, never-touch paths. -->
+<!-- Hard rules: branching, versioning, release, privacy/data invariants, never-touch paths.
+Enforced by names the lint, type, test, CI check or hook that fails when the rule breaks, or says `judgment` when nothing can.
+Prefer enforcement in this order (adapted from pstack `correct`, MIT): architecture that makes the mistake impossible, then types, then a lint whose error names the fix, then a test. A prose rule here comes last and only for judgment calls: nothing fails when an agent skips it. -->
 
--
+| Rule | Enforced by |
+|---|---|
+| | |
 
 ## Where things are
 
@@ -210,13 +227,14 @@ Find a screen in Screens or a user action in Feature map, then open its files. {
 
 ## Feature map
 
-<!-- One row per user action, grouped under ### headings by PRD journey or domain. Trace one layer per column: UI → handler or endpoint → logic → data. Write — where a layer does not exist. Several files in one cell: space-separated, most important first. -->
+<!-- One row per user action, grouped under ### headings by PRD journey or domain. Trace one layer per column: UI → handler or endpoint → logic → data. Write — where a layer does not exist. Several files in one cell: space-separated, most important first.
+Proves it works: the user-visible end state that shows the action worked (e.g. "status 'Saved' shows and reopened item has both values"). Unknown → TBD plus an OQ-n in Open questions. -->
 
 ### {Journey or domain}
 
-| Action | UI | Handler / API | Logic | Data |
-|---|---|---|---|---|
-| {Screen → action} | | | | |
+| Action | UI | Handler / API | Logic | Data | Proves it works |
+|---|---|---|---|---|---|
+| {Screen → action} | | | | | |
 
 ## Shared components
 
@@ -239,6 +257,16 @@ Find a screen in Screens or a user action in Feature map, then open its files. {
 <!-- Features that break when another changes: shared data, shared state, required order (e.g. onboarding before sync). Omit if none. -->
 
 - {Feature A} → {Feature B}: {what couples them}
+
+## Gotchas
+
+<!-- Traps that make a check pass or fail falsely (e.g. "titles are trimmed on save, assert the rendered title"). Omit if none. -->
+
+-
+
+## Open questions
+
+- OQ-1 —
 __PD_EOF__
 cat > "$DEST/templates/ARCHITECTURE.md" <<'__PD_EOF__'
 # {App name} — Architecture
@@ -279,7 +307,8 @@ flowchart LR
 
 ## Decisions
 
-<!-- Only non-obvious trade-offs. Keep IDs stable; never renumber. -->
+<!-- Record an AD-n only when all three hold (test adapted from mattpocock/skills, MIT): (1) hard to reverse, (2) surprising to a future reader without context, (3) the result of a real trade-off between genuine alternatives. Fails any one → leave it out.
+When the code moves on: write a new AD-n, list the old approach under its Why ("we did X, dropped it because Y"), and mark the old AD-n superseded by the new one. Keep IDs stable; never renumber. -->
 
 ### AD-1 — {decision}
 
@@ -513,6 +542,34 @@ Never volunteer colors or fonts unless the user or code confirms them — use TB
 
 - Do
 - Don't
+
+## Open questions
+
+- OQ-1 —
+__PD_EOF__
+cat > "$DEST/templates/GLOSSARY.md" <<'__PD_EOF__'
+# {App name} — Glossary
+
+<!-- Ubiquitous language: the one name each domain concept goes by, in code, docs, UI and conversation. Format adapted from mattpocock/skills (MIT).
+Rules:
+- Be opinionated. When several words exist for one concept, pick the best one and list the others under _Avoid_.
+- Keep definitions tight: one or two sentences. Define what the term IS, not what it does.
+- Bold other glossary terms inside a definition (**Order**), and let the sentence say how the two relate.
+- Only terms specific to this project (entities, statuses, roles, domain events). No general programming concepts (timeouts, error types, utility patterns), even if the code uses them a lot.
+- No implementation details: table names, classes and file paths live in DATABASE, ARCHITECTURE and APP_MAP.
+- Group terms under ### subheadings when natural clusters emerge; a flat list is fine otherwise.
+- Every other doc uses the canonical term, never an _Avoid_ word.
+Single context: one GLOSSARY.md at the project root. A repo with several bounded contexts can add a GLOSSARY-MAP.md at the root that lists each context's GLOSSARY.md and how the contexts relate; this skill writes only the root file. -->
+
+**Updated:** {YYYY-MM-DD} · Related: [PRD](PRD.md) · [DATABASE](DATABASE.md)
+
+{One or two sentences: what this context is and why it exists.}
+
+## Language
+
+**{Term}**:
+{One or two sentences: what it is. Bold any other glossary term it mentions.}
+_Avoid_: {synonym}, {synonym}
 
 ## Open questions
 
@@ -800,6 +857,155 @@ cat > "$DEST/templates/TESTING.md" <<'__PD_EOF__'
 ## Open questions
 
 - OQ-1 —
+__PD_EOF__
+cat > "$DEST/references/writing-for-agents.md" <<'__PD_EOF__'
+Adapted from mattpocock/skills (MIT). Excerpt of its `writing-for-agents` skill, for `AGENTS.md` and `REVIEW.md`.
+
+# Writing for agents
+
+An agent reads `AGENTS.md` (through `CLAUDE.md`) and `REVIEW.md` on every run. Each line costs context on every turn, so each line must change what the agent does.
+
+## Context pointers
+
+A **context pointer** is a line in always-loaded context that names out-of-context material and the condition for reaching it. A line in `AGENTS.md` that names a doc is one (`- Schema & migrations: [DATABASE.md](DATABASE.md)`).
+
+- The pointer's wording, not its target, decides when the agent reaches the material and how reliably. A must-have doc behind a weakly worded pointer is a variance bug: sharpen the wording first, and inline the material only if sharpening fails.
+- A pointer does two jobs: say what the material is, and list the cases that should trigger reading it.
+- Front-load the leading word: the first words do the triggering.
+- One trigger per case. Synonyms that rename one case are that case written twice; collapse them.
+- Cut identity the target doc already carries.
+
+## The two loads
+
+- **Context load:** always-loaded material (an `AGENTS.md` line, a `REVIEW.md` rule) spends tokens and attention on every turn, whether or not it fires.
+- **Cognitive load:** the human must know which docs exist and when to reach for each. Spend it where human judgment matters.
+
+Material reached only through a pointer escapes context load at the price of the pointer's own line.
+
+## Information hierarchy
+
+A doc holds **steps** (ordered actions) and **reference** (rules and facts consulted on demand). Rank each piece by how soon the agent needs it:
+
+1. In-file step: what the agent does, in order.
+2. In-file reference: consulted on demand. A flat list of peer rules (every rule of a review on one rung) is fine.
+3. Disclosed reference: pushed into a separate doc, reached by a context pointer, loaded only when the pointer fires.
+
+Push too little down and the top bloats. Push too much and you hide what the agent needs.
+
+**Progressive disclosure** is the move down the ladder, out of the main file and behind a pointer, so the top stays legible. The test: inline what every case needs, and push behind a pointer what only some cases reach. For project docs, `AGENTS.md` is the top; the other docs are disclosed reference.
+
+**Co-location:** keep a concept's definition, rules, and caveats under one heading, not scattered.
+
+**Sprawl** is a doc simply too long, even when every line is live. Attention thins across the excess. The cure is the ladder: disclose reference behind pointers.
+
+## Completion criteria
+
+Every step ends on a condition that tells the agent the work is done ("what must pass before done" in `AGENTS.md`).
+
+- **Clarity:** can the agent tell done from not done? A vague bound invites premature completion. Sharpen the bound.
+- **Demand:** "every modified model accounted for" forces thorough work where "produce a change list" does not.
+
+The strongest criteria are both checkable and exhaustive: a command that exits 0, a list with no gaps.
+
+## Leading words
+
+A **leading word** is a compact concept the model already knows (_tight_ loop, _red_ test) that anchors a whole region of behavior in one token. Repeat it as a token, never as a restated sentence. When the same word lives in your prompts, your docs, and your code, the agent links them and reaches the material more reliably. The GLOSSARY's canonical terms work the same way.
+
+## Prompt the positive
+
+Steering by prohibition drags the forbidden behavior into context and makes it more available, not less. State the target behavior ("write one-line comments") so the banned one is never spoken.
+
+A prohibition earns its place only as a hard guardrail you cannot phrase positively. Even then, pair it with the positive target so attention lands on what to do. This is why an `AGENTS.md` prohibition always names the alternative ("Never call the DB client directly — use repos in `src/repos/`").
+
+## Pruning
+
+- **Single source of truth.** Keep each meaning in one place, so a change is a one-place edit. Duplication costs maintenance and tokens, and inflates a meaning's prominence past its real rank.
+- **The environment is a source of truth.** `package.json` scripts, config files, the directory layout, and `--help` output are sources of truth too. A doc that restates them is a **cache**: a copy of a lookup, worth its load only when the lookup is expensive. Cache what the agent cannot find by looking: the unwritten convention, the reason behind a choice, the gotcha no config confesses. Leave one-file, one-command lookups to the environment, where they cannot go stale.
+- **Relevance.** Check every line: does it still bear on what the doc does? Without pruning, stale layers settle as **sediment**, because adding feels safe and removing feels risky.
+- **The no-op test.** An instruction the model already obeys by default pays load to say nothing. Ask of each sentence: does it change behavior versus the default? When a sentence fails, delete the whole sentence rather than trim words from it. A leading word too weak to beat the default (_be thorough_) is a no-op too; the fix is a stronger word (_relentless_).
+__PD_EOF__
+cat > "$DEST/references/writing-style.md" <<'__PD_EOF__'
+Adapted from pstack by Lauren Tan (MIT). Merges its `technical-writing` and `unslop` skills, shortened for project docs.
+
+# Writing style
+
+Write so a tired engineer understands on the first read.
+
+- Cut every word that does no work.
+- Use the short, everyday word: "use", not "utilize".
+- When a rule makes a sentence worse, fix the sentence another way or leave it alone.
+- Write the real symbol, file, flag, or command name, not a synonym or a description of it.
+- Don't invent jargon. Say what a named pattern means the first time.
+- Be specific. Not "schema changes can cause issues" but "a column rename fails the build".
+
+## Pick the mode first (Diátaxis)
+
+One section, one mode. Split and link instead of mixing.
+
+- **How-to: steps to a goal.** Assume competence. Action only. Name the section by the task. (README setup, TESTING commands.)
+- **Reference: facts for lookup.** Only describe. Be dry, complete, and sure. Mirror the structure of the thing described. (DATABASE tables, APP_MAP, GLOSSARY.)
+- **Explanation: understanding and why.** One bounded topic: decisions, history, constraints, alternatives. Opinion is allowed here and nowhere else. (ARCHITECTURE decisions.)
+- **Tutorial: learning by doing.** Every step produces a visible result, and you say what the reader should see. Rare in project docs.
+
+## Sentences (Google developer style)
+
+- Talk to the reader as "you", in the present tense.
+- Say who does what. Passive is fine only when the actor is unknown or beside the point.
+- Write instructions as commands. Put the condition before the instruction and the common case first.
+- No buzzwords, no figurative language, no "please", and never "simply", "easy", or "quickly" in a procedure.
+- Link with words that say where the link goes.
+- Headings carry the point, in sentence case. One h1 per page, no skipped levels.
+- Numbered lists for sequences, bullets for everything else. Keep items parallel.
+- Code goes in code font. UI elements go in bold.
+
+## One thing at a time (STE)
+
+- One instruction per sentence. One thought per sentence everywhere else.
+- Split instructions longer than about 20 words and other sentences longer than about 25.
+- Put the warning or condition before the step it guards.
+- Give each word one meaning, and pick one word per action.
+
+## No sentence open to two readings (Global English)
+
+- Keep words like "only" and "not" next to the word they change.
+- Break up long noun strings.
+- Make every "it", "they", and "this" point at one obvious thing.
+- Call each thing by one name, everywhere. In a project with a GLOSSARY, that name is the canonical term.
+- Skip idioms, colloquialisms, and metaphors.
+
+## Unslop
+
+Scan for these patterns, then rewrite. Rule numbers are pstack's stable ids; rule 13 is left out here.
+
+3. No trailing "-ing" phrases that add no fact ("highlighting...", "ensuring...").
+5. No vague attributions ("experts believe"). Name the source or delete.
+7. No AI vocabulary: additionally, crucial, delve, enhance, foster, landscape, pivotal, showcase, testament, underscore, vibrant.
+8. Say "is" or "has", not "serves as", "stands as", "boasts", "features".
+9. No "not just X, but Y". State the point.
+10. Don't force ideas into threes.
+11. One name per thing. Repeat it.
+12. No "from X to Y" unless X and Y sit on a real scale.
+14. A colon goes before a list or an example, never mid-sentence as a connector.
+15. Don't bold every proper noun or acronym.
+16. No bold label and colon that restates its line ("**Performance:** Performance improved..."). A bold lead-in that adds new detail is fine.
+17. Sentence case headings.
+18. No decorative emojis.
+19. Straight quotes.
+20. No chatbot phrases ("I hope this helps!", "Let me know if...").
+22. No praise or agreement openers. Respond directly.
+23. Cut filler. "In order to" becomes "to". Delete "it is important to note that".
+24. One hedge at most: "may".
+25. No generic conclusions. State specific plans or facts.
+26. No abstract metaphor nouns: substrate, wedge, vector, nexus, primitive, harness, surface, scaffolding, paradigm, ratchet, north star, flywheel. Use the concrete word.
+27. Say what it does, not how it feels. Name the mechanism or the number. Cut a sentence that could appear unchanged in another project's docs.
+28. One idea per sentence. Split a sentence the reader has to reread.
+29. Active voice. Name the actor unless it is unknown or doesn't matter.
+30. Cut adverbs or use a stronger verb. Give the number.
+31. Use the plain word: "use", not "utilize" or "leverage".
+32. No metaphor, aphorism, personified code, or figurative verb where a literal phrase exists.
+33. Write whole sentences with their articles and verbs. Spell out arrows and abbreviations in prose.
+
+Template headings, formats and token names win over these rules: keep headings such as `## Threat surface` and tokens such as `surface`, the em dash formats (`OQ-n — question — who decides`, `AD-1 — {decision}`), the `→` in table cells and change maps, and the terse bullet style the templates ask for.
 __PD_EOF__
 echo "Installed project-docs skill to $DEST"
 echo "Restart Claude Code (or /clear), then run /project-docs in any project."
