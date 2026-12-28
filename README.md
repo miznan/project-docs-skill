@@ -1,6 +1,13 @@
-# project-docs — Claude Code skill
+# project-docs — Claude Code skills
 
-A [Claude Code](https://claude.com/claude-code) skill that sets up a full set of twelve project docs for a new or existing project. It reads your codebase first, then asks you only what the code can't answer. Nothing is invented: every unknown becomes a `TBD` with an open question.
+Two [Claude Code](https://claude.com/claude-code) skills in one install:
+
+- **`/project-docs`** writes and maintains a full set of project docs.
+- **`/bug-fix-loop`** fixes reported bugs with separate tester, programmer and verifier agents. See [bug-fix-loop](#bug-fix-loop).
+
+## project-docs
+
+Sets up a full set of twelve project docs for a new or existing project. It reads your codebase first, then asks you only what the code can't answer. Nothing is invented: every unknown becomes a `TBD` with an open question.
 
 ```
 ├── AGENTS.md          # Rules, tech stack & conventions for AI coding agents
@@ -32,9 +39,9 @@ git clone https://github.com/miznan/project-docs-skill.git
 bash project-docs-skill/install.sh
 ```
 
-The skill installs to `~/.claude/skills/project-docs` (or `$CLAUDE_CONFIG_DIR/skills/project-docs`). Restart Claude Code or run `/clear`, then run `/project-docs` in any project.
+The skills install to `~/.claude/skills/project-docs` and `~/.claude/skills/bug-fix-loop` (or under `$CLAUDE_CONFIG_DIR/skills/`). Restart Claude Code or run `/clear`, then run `/project-docs` or `/bug-fix-loop` in any project.
 
-To uninstall: `rm -rf ~/.claude/skills/project-docs`.
+To uninstall: `rm -rf ~/.claude/skills/project-docs ~/.claude/skills/bug-fix-loop`.
 
 ### Update
 
@@ -42,7 +49,7 @@ Run the same install command again. It overwrites the skill files in place. Then
 
 Projects documented with an older version pick up new docs on the next run. In the project, run `/project-docs` (or say "update the project docs"). Refresh mode adds any doc that is missing, such as `REVIEW.md` or `APP_MAP.md`, and syncs the existing docs with the code.
 
-## What it does
+## What project-docs does
 
 1. **Detects the mode.**
    - Existing project: scans manifests, the source tree, schema and migrations, theme files, lint/test/CI config, and existing docs, then plays back what it found so you can correct it.
@@ -73,18 +80,32 @@ Projects documented with an older version pick up new docs on the next run. In t
 
 If you keep global rules in `~/.claude/rules/common/` (`security.md`, `coding-style.md`, `testing.md`), the skill seeds `SECURITY.md`, `CODE_STYLE.md` and `TESTING.md` from them, made specific to each project.
 
+## bug-fix-loop
+
+Run `/bug-fix-loop` with a bug report, an audit or a list of bugs. It works in any project or stack:
+
+1. The tester proves each bug with a failing test. Bugs it cannot reproduce leave the batch.
+2. The programmer fixes only the proven bugs.
+3. The verifier reviews the whole change and runs lint and all tests.
+4. The tester repeats the same tests, tries other ways to trigger each bug, and adds E2E regression tests.
+5. Claude commits and updates the pull request. It never merges.
+
+A failed review or test sends the work back to the agent that owns the file, for up to three rounds per bug.
+
 ## Repo layout
 
 ```
+skills/bug-fix-loop/
+└── SKILL.md           # workflow Claude follows
 skills/project-docs/
 ├── SKILL.md           # workflow Claude follows
 ├── templates/         # one skeleton per doc
 └── references/        # writing guides read before writing docs
 install.sh             # self-contained installer (generated)
-build.sh               # regenerates install.sh from skills/project-docs/
+build.sh               # regenerates install.sh from skills/
 ```
 
-To change the skill, edit `skills/project-docs/`, then run `bash build.sh` and commit both.
+To change a skill, edit its folder in `skills/`, then run `bash build.sh` and commit both.
 
 ## Credits
 
